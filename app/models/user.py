@@ -32,6 +32,11 @@ class CameraSession(db.Model):
     created_ip = db.Column(db.String(45), nullable=True)  # 45 chars fits IPv6
     last_ip = db.Column(db.String(45), nullable=True)
 
+    # Guest name and wedding wishes/doa
+    guest_name = db.Column(db.String(100), nullable=True)
+    guest_message = db.Column(db.Text, nullable=True)
+    voice_file = db.Column(db.String(255), nullable=True)
+
     # When the last shot was taken -- used to enforce a short cooldown
     # between shots (see can_take_photo / seconds_until_ready below).
     last_photo_at = db.Column(db.DateTime, nullable=True)
@@ -69,6 +74,9 @@ class CameraSession(db.Model):
     def to_dict(self, max_photos):
         return {
             "id": self.id,
+            "guest_name": self.guest_name,
+            "guest_message": self.guest_message,
+            "voice_file": self.voice_file,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "photo_count": self.photo_count,
             "remaining": self.remaining(max_photos),

@@ -1,43 +1,53 @@
 {% extends "base.html" %}
-{% block title %}Admin · Disposable Camera{% endblock %}
+{% block title %}Galeri Kenangan Syifa &amp; Fatkhur{% endblock %}
 
 {% block content %}
 <div class="admin-panel">
 
   {% if view == "login" %}
-    <div class="admin-brand">📷 Admin</div>
-    <h1>Develop the rolls</h1>
+    <div class="admin-brand">🌿 The Wedding of Syifa &amp; Fatkhur</div>
+    <h1>Buka &amp; Cuci Foto Tamu</h1>
     <form method="post" action="{{ url_for('auth.login') }}" class="login-form">
-      <label for="password">Password</label>
-      <input type="password" id="password" name="password" autofocus required>
+      <label for="password">Kata Sandi Admin</label>
+      <input type="password" id="password" name="password" placeholder="Masukkan kata sandi..." autofocus required>
       {% if error %}<p class="error">{{ error }}</p>{% endif %}
-      <button type="submit" class="primary-btn">Log in</button>
+      <button type="submit" class="primary-btn">Masuk ke Galeri</button>
     </form>
-    <p class="back-link"><a href="{{ url_for('camera.index') }}">&larr; Back to camera</a></p>
+    <p class="back-link"><a href="{{ url_for('camera.index') }}">&larr; Kembali ke Kamera</a></p>
 
   {% elif view == "list" %}
     <div class="admin-header">
-      <h1>Rolls</h1>
-      <a class="logout-link" href="{{ url_for('auth.logout') }}">Log out</a>
+      <h1>Rol Foto Tamu · Syifa &amp; Fatkhur</h1>
+      <a class="logout-link" href="{{ url_for('auth.logout') }}">Keluar</a>
     </div>
     {% if not rolls %}
-      <p class="empty-state">No rolls yet. Once a guest takes a photo, their roll will show up here.</p>
+      <p class="empty-state">Belum ada rol foto dari tamu. Saat ada tamu yang mengambil foto, rol fotonya akan muncul di sini.</p>
     {% else %}
       <div class="admin-actions">
-        <a class="secondary-btn" href="{{ url_for('auth.download_all_rolls') }}">⬇ Download everything (.zip)</a>
+        <a class="secondary-btn" href="{{ url_for('auth.download_all_rolls') }}">⬇ Unduh Semua Foto (.zip)</a>
       </div>
       <ul class="roll-list">
         {% for roll in rolls %}
           <li class="roll-item">
             <a class="roll-link" href="{{ url_for('auth.view_roll', camera_id=roll.id) }}">
-              <span class="roll-name">Roll {{ roll.id[:8] }}</span>
-              <span class="roll-meta">{{ roll.photo_count }}/{{ max_photos }} shots
-                {% if roll.is_finished %}<span class="badge">finished</span>{% endif %}
+              <div class="roll-info">
+                <span class="roll-name">
+                  👤 {{ roll.guest_name or ("Tamu #" + roll.id[:8]) }}
+                </span>
+                {% if roll.guest_message %}
+                  <span class="roll-wish">💬 “{{ roll.guest_message }}”</span>
+                {% endif %}
+                {% if roll.voice_file %}
+                  <span class="roll-voice-badge">🎙️ Ada Pesan Suara</span>
+                {% endif %}
+              </div>
+              <span class="roll-meta">{{ roll.photo_count }}/{{ max_photos }} foto
+                {% if roll.is_finished %}<span class="badge">lengkap</span>{% endif %}
               </span>
             </a>
             <form method="post" action="{{ url_for('auth.delete_roll', camera_id=roll.id) }}"
-                  onsubmit="return confirm('Delete this entire roll? This cannot be undone.');">
-              <button type="submit" class="danger">Delete</button>
+                  onsubmit="return confirm('Hapus seluruh rol foto ini? Tindakan ini tidak dapat dibatalkan.');">
+              <button type="submit" class="danger">Hapus</button>
             </form>
           </li>
         {% endfor %}
@@ -46,14 +56,28 @@
 
   {% elif view == "detail" %}
     <div class="admin-header">
-      <h1>Roll {{ camera.id[:8] }}</h1>
-      <a href="{{ url_for('auth.gallery') }}">&larr; All rolls</a>
+      <h1>Foto dari {{ camera.guest_name or ("Kamera #" + camera.id[:8]) }}</h1>
+      <a href="{{ url_for('auth.gallery') }}">&larr; Semua Rol Foto</a>
     </div>
+
+    {% if camera.guest_message %}
+      <div class="admin-wish-box">
+        <span class="wish-label">💌 Doa &amp; Ucapan Selamat:</span>
+        <p class="wish-content">“{{ camera.guest_message }}”</p>
+      </div>
+    {% endif %}
+
+    {% if camera.voice_file %}
+      <div class="admin-wish-box admin-voice-box">
+        <span class="wish-label">🎙️ Rekaman Pesan Suara Tamu:</span>
+        <audio controls src="{{ url_for('camera.serve_voice', filename=camera.voice_file) }}" playsinline style="width: 100%; margin-top: 8px;"></audio>
+      </div>
+    {% endif %}
     {% if not filenames %}
-      <p class="empty-state">No photos on this roll yet.</p>
+      <p class="empty-state">Belum ada foto di rol kamera ini.</p>
     {% else %}
       <div class="admin-actions">
-        <a class="secondary-btn" href="{{ url_for('auth.download_roll', camera_id=camera.id) }}">⬇ Download roll (.zip)</a>
+        <a class="secondary-btn" href="{{ url_for('auth.download_roll', camera_id=camera.id) }}">⬇ Unduh Rol Ini (.zip)</a>
       </div>
       <div class="photo-grid">
         {% for filename in filenames %}
@@ -63,16 +87,16 @@
             </a>
             <form method="post"
                   action="{{ url_for('auth.delete_photo', camera_id=camera.id, filename=filename) }}"
-                  onsubmit="return confirm('Delete this photo?');">
-              <button type="submit" class="danger small">Delete</button>
+                  onsubmit="return confirm('Hapus foto ini?');">
+              <button type="submit" class="danger small">Hapus</button>
             </form>
           </div>
         {% endfor %}
       </div>
     {% endif %}
     <form method="post" action="{{ url_for('auth.delete_roll', camera_id=camera.id) }}"
-          onsubmit="return confirm('Delete this entire roll? This cannot be undone.');">
-      <button type="submit" class="danger">Delete whole roll</button>
+          onsubmit="return confirm('Hapus seluruh rol foto ini? Tindakan ini tidak dapat dibatalkan.');">
+      <button type="submit" class="danger">Hapus Seluruh Rol Ini</button>
     </form>
   {% endif %}
 

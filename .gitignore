@@ -1,0 +1,22 @@
+# Environment variables
+.env
+.env.local
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+
+# Local database & uploaded media
+data/*.db
+data/*.sqlite*
+data/photos/*
+!data/photos/.gitkeep
+data/voice/*
+
+# macOS
+.DS_Store

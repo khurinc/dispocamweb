@@ -28,8 +28,10 @@ class Config:
     # USB drive instead (see docs/raspberry-pi-setup.md, Part H2) so photos
     # can be physically unplugged and read on any computer.
     PHOTOS_DIR = os.environ.get("PHOTOS_DIR", os.path.join(DATA_DIR, "photos"))
+    VOICE_DIR = os.environ.get("VOICE_DIR", os.path.join(DATA_DIR, "voice"))
     MAX_PHOTOS_PER_CAMERA = int(os.environ.get("MAX_PHOTOS_PER_CAMERA", 24))
     ALLOWED_PHOTO_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
+    ALLOWED_VOICE_EXTENSIONS = {"webm", "ogg", "mp4", "m4a", "wav", "mp3", "aac"}
 
     # Quality philosophy: prefer the camera's original bytes untouched
     # (true lossless) whenever possible -- see app/utils/photo_handler.py.

@@ -16,10 +16,11 @@ def create_app(config_name=None):
     app = Flask(__name__)
     app.config.from_object(config_by_name[config_name])
 
-    # Make sure the folders that hold the db and photos actually exist
+    # Make sure the folders that hold the db, photos, and voice notes actually exist
     # before anything tries to write to them.
     os.makedirs(app.config["DATA_DIR"], exist_ok=True)
     os.makedirs(app.config["PHOTOS_DIR"], exist_ok=True)
+    os.makedirs(app.config["VOICE_DIR"], exist_ok=True)
 
     db.init_app(app)
     limiter.init_app(app)

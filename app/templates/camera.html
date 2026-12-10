@@ -1,99 +1,378 @@
 {% extends "base.html" %}
-{% block title %}Cámara Desechable{% endblock %}
+{% block title %}The Wedding of Syifa & Fatkhur · Kamera Tamu{% endblock %}
 
 {% block content %}
 <div class="camera-body">
   <div class="camera-top">
-    <span class="brand">📷 DESECHABLE</span>
-    <a class="admin-link" href="{{ url_for('auth.login') }}" title="Admin">⚙</a>
+    <div class="brand-group">
+      <span class="brand-sub">🌿 THE WEDDING OF 🌿</span>
+      <span class="brand">Syifa &amp; Fatkhur</span>
+    </div>
+    <a id="admin-link-btn" class="admin-link {% if not has_registered %}hidden{% endif %}" href="{{ url_for('auth.login') }}" title="Galeri Pengantin" aria-label="Galeri Pengantin">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </a>
   </div>
 
   {% if finished %}
-    <div class="intro-screen">
-      <div class="intro-icon">🎞️</div>
-      <h1 class="intro-title">¡Carrete completo!</h1>
-      <p class="intro-sub">Has usado todas las fotos. Devuelve la cámara para que podamos revelarlas — ¡pronto las verás todas!</p>
+  <div class="intro-screen finished-screen">
+    <div class="wedding-crest">
+      <span class="crest-icon">🌸</span>
+      <span class="crest-subtitle">SYIFA &amp; FATKHUR</span>
     </div>
+    <h1 class="intro-title">Rol Foto Telah Lengkap</h1>
+    <p class="intro-lead">
+      Terima kasih banyak{% if guest_name %}, <strong>{{ guest_name }}</strong>{% endif %}!
+      Seluruh momen berharga dan doa restu yang Anda abadikan telah tersimpan rapi dan menjadi kenangan terindah bagi Syifa &amp; Fatkhur.
+    </p>
+    {% if guest_message %}
+    <div class="guest-message-quote">
+      <span class="quote-mark">“</span>
+      <p>{{ guest_message }}</p>
+      <span class="quote-author">— {{ guest_name or 'Tamu Undangan' }}</span>
+    </div>
+    {% endif %}
+    {% if voice_file %}
+    <div class="finished-voice-box">
+      <span class="voice-box-label">🎙️ Pesan Suara Anda:</span>
+      <audio controls src="{{ url_for('camera.serve_voice', filename=voice_file) }}" playsinline></audio>
+    </div>
+    {% endif %}
+    <div class="finished-badge">🌸 Kenangan Indah Bersama Syifa &amp; Fatkhur 🌸</div>
+  </div>
 
   {% else %}
-    <!-- SPLASH SCREEN -->
-    <div id="intro-screen" class="intro-screen">
-      <div class="intro-icon">📷</div>
-      <h1 class="intro-title">Cámara Desechable</h1>
+  <!-- SPLASH SCREEN -->
+  <div id="intro-screen" class="intro-screen">
+    <div class="wedding-crest">
+      <span class="crest-icon">🌸</span>
+      <span class="crest-subtitle">THE WEDDING OF</span>
+    </div>
+    <h1 class="intro-title">Syifa &amp; Fatkhur</h1>
+    <p class="intro-lead">Selamat datang di hari bahagia kami! Abadikan senyuman, tawa, dan kehangatan momen hari ini melalui lensa kamera Anda.</p>
 
-      <div class="intro-rules">
-        <p class="intro-rule">📸 Tienes <strong>{{ max_photos }} fotos</strong> — úsalas bien</p>
-        <p class="intro-rule">🙈 <strong>No puedes ver</strong> tus fotos ni las de nadie más</p>
-        <p class="intro-rule">🎞️ Las fotos se <strong>revelan al final</strong>, como una cámara de verdad</p>
-        <p class="intro-rule">✨ No hay filtros, no hay retomas — <strong>¡hazlo a la primera!</strong></p>
+    <!-- Guestbook Form: Name & Wishes -->
+    <form id="guest-form" class="guest-card">
+      <div class="guest-card-header">
+        <span class="guest-card-icon">🍃</span>
+        <div class="guest-card-titles">
+          <h3>Buku Tamu &amp; Doa Restu</h3>
+          <span>Isi nama &amp; ucapan untuk mulai memotret</span>
+        </div>
       </div>
 
-      <button id="start-btn" class="primary-btn">¡Empezar a disparar!</button>
-      <p class="intro-hint">Pulsa el botón para abrir la cámara</p>
-    </div>
+      <div class="form-group">
+        <label for="guest-name-input">Nama Anda <span class="required">*</span></label>
+        <input type="text" id="guest-name-input" name="name"
+               placeholder="Contoh: Budi Santoso / Budi &amp; Keluarga"
+               value="{{ guest_name }}" required maxlength="100" autocomplete="name">
+      </div>
 
-    <!-- SHOOTING SCREEN -->
-    <div id="shooting-screen" class="shooting-screen hidden">
+      <div class="form-group">
+        <label for="guest-message-input">Doa &amp; Ucapan Tertulis <span class="optional">(Opsional)</span></label>
+        <textarea id="guest-message-input" name="message" rows="2"
+                  placeholder="Tuliskan ucapan &amp; doa restu untuk Syifa &amp; Fatkhur...">{{ guest_message }}</textarea>
+      </div>
 
-      <!-- Viewfinder -->
-      <div class="viewfinder" id="viewfinder">
-        <video id="live-video" class="live-video hidden" autoplay muted playsinline></video>
-
-        <!-- Loading state while camera negotiates -->
-        <div id="camera-loading" class="viewfinder-overlay">
-          <div class="loading-spinner"></div>
-          <p class="overlay-text">Cargando cámara...</p>
+      <!-- Voice wishes recording option -->
+      <div class="voice-section">
+        <div class="voice-header">
+          <span class="voice-label">🎙️ Atau Rekam Pesan Suara:</span>
+          <span id="voice-timer" class="voice-timer hidden">00:00 / 01:00</span>
         </div>
 
-        <!-- Developing overlay (shown while uploading) -->
-        <div id="developing-overlay" class="viewfinder-overlay developing hidden">
-          <div class="developing-inner">
-            <div class="film-strip">
-              <span></span><span></span><span></span><span></span><span></span>
-            </div>
-            <p class="overlay-text">Revelando...</p>
+        <div class="voice-controls">
+          <button type="button" id="record-voice-btn" class="voice-btn record-btn">
+            <span class="record-dot"></span>
+            <span id="record-btn-text">Mulai Rekam Suara</span>
+          </button>
+          <button type="button" id="stop-voice-btn" class="voice-btn stop-btn hidden">
+            <span class="stop-icon">⏹</span>
+            <span>Selesai Rekam</span>
+          </button>
+        </div>
+
+        <!-- Audio preview player -->
+        <div id="voice-preview" class="voice-preview {% if not voice_file %}hidden{% endif %}">
+          <audio id="voice-audio-player" controls playsinline src="{% if voice_file %}{{ url_for('camera.serve_voice', filename=voice_file) }}{% endif %}"></audio>
+          <button type="button" id="delete-voice-btn" class="delete-voice-btn" title="Hapus rekaman suara">
+            🗑️ Hapus &amp; Rekam Ulang
+          </button>
+        </div>
+      </div>
+
+      <div id="guest-form-error" class="form-error hidden"></div>
+
+      <button type="submit" id="start-btn" class="primary-btn">
+        <span>Lanjut ke Panduan Momen</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </form>
+
+    <div class="intro-rules">
+      <div class="rule-card">
+        <span class="rule-num">1</span>
+        <div class="rule-text">
+          <strong>{{ max_photos }} Jatah Foto</strong>
+          <span>Setiap jepretan sangat berarti, abadikan momen terbaik Anda.</span>
+        </div>
+      </div>
+      <div class="rule-card">
+        <span class="rule-num">2</span>
+        <div class="rule-text">
+          <strong>Sensasi Analog</strong>
+          <span>Tanpa preview/retake, rasakan kehangatan kamera sekali pakai.</span>
+        </div>
+      </div>
+      <div class="rule-card">
+        <span class="rule-num">3</span>
+        <div class="rule-text">
+          <strong>Tersimpan Abadi</strong>
+          <span>Foto &amp; ucapan Anda tersimpan langsung untuk pengantin.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOMENT GUIDE SCREEN (Step 2: Inspirasi & Contoh Momen) -->
+  <div id="guide-screen" class="intro-screen guide-screen hidden">
+    <div class="wedding-crest">
+      <span class="crest-icon">📸</span>
+      <span class="crest-subtitle">INSPIRASI MOMEN</span>
+    </div>
+    <h1 class="intro-title">Abadikan Berbagai Momen Hari Ini</h1>
+    <p class="intro-lead">
+      Hai <strong id="guide-guest-name">{{ guest_name or 'Tamu Undangan' }}</strong>! Anda bebas mengabadikan momen apa saja yang ada di sekitar Anda. Setiap sudut pandang Anda sangat berharga bagi Syifa &amp; Fatkhur.
+    </p>
+
+    <!-- Carousel Container (Horizontal Swipe) -->
+    <div class="guide-carousel-container">
+      <div class="guide-gallery" id="guide-gallery">
+        
+        <!-- 1. Selfie bareng pengantin -->
+        <div class="guide-card" data-index="0">
+          <div class="guide-card-img-wrap">
+            <img src="{{ url_for('static', filename='img/examples/example_8.jpg') }}" alt="Selfie rame-rame bersama pengantin" loading="lazy">
+            <span class="guide-badge">Momen 1</span>
+          </div>
+          <div class="guide-card-content">
+            <h4>🤳 Selfie Ceria Bareng Pengantin</h4>
+            <p>Ajak Syifa &amp; Fatkhur berpose santai, tersenyum ceria, dan wefie seru bersama di pelaminan!</p>
           </div>
         </div>
 
-        <!-- Fallback placeholder (no live camera) -->
-        <div id="viewfinder-placeholder" class="viewfinder-placeholder hidden">
-          <span class="placeholder-icon">📷</span>
-          <p>Pulsa el disparador</p>
+        <!-- 2. Suasana venue gedung -->
+        <div class="guide-card" data-index="1">
+          <div class="guide-card-img-wrap">
+            <img src="{{ url_for('static', filename='img/examples/example_6.jpg') }}" alt="Suasana megah gedung venue dan panggung pelaminan" loading="lazy">
+            <span class="guide-badge">Momen 2</span>
+          </div>
+          <div class="guide-card-content">
+            <h4>🏛️ Suasana Megah Gedung &amp; Venue</h4>
+            <p>Abadikan keindahan dekorasi bunga, tata lampu gantung artistik, dan megahnya aula venue pernikahan.</p>
+          </div>
         </div>
 
-        <!-- Reticle corners -->
-        <div class="viewfinder-frame">
-          <span class="corner tl"></span><span class="corner tr"></span>
-          <span class="corner bl"></span><span class="corner br"></span>
+        <!-- 3. Toast minuman meja tamu -->
+        <div class="guide-card" data-index="2">
+          <div class="guide-card-img-wrap">
+            <img src="{{ url_for('static', filename='img/examples/example_4.jpg') }}" alt="Toast minuman dan obrolan meja panjang" loading="lazy">
+            <span class="guide-badge">Momen 3</span>
+          </div>
+          <div class="guide-card-content">
+            <h4>🥂 Toast &amp; Canda Tawa Meja Tamu</h4>
+            <p>Angkat gelas minuman segar, bersulang kebahagiaan, dan abadikan obrolan hangat sahabat.</p>
+          </div>
         </div>
 
-        <!-- Flash overlay -->
-        <div id="flash" class="flash"></div>
+        <!-- 4. Meja makan jamuan -->
+        <div class="guide-card" data-index="3">
+          <div class="guide-card-img-wrap">
+            <img src="{{ url_for('static', filename='img/examples/example_5.jpg') }}" alt="Kehangatan jamuan makan bersama di meja bulat" loading="lazy">
+            <span class="guide-badge">Momen 4</span>
+          </div>
+          <div class="guide-card-content">
+            <h4>🍽️ Kehangatan Meja Jamuan Makan</h4>
+            <p>Suasana akrab saat menikmati hidangan lezat dan bercengkerama bersama keluarga &amp; teman.</p>
+          </div>
+        </div>
 
-        <!-- Toast for last shot -->
-        <div id="toast" class="toast hidden"></div>
+        <!-- 5. Saweran & balik layar -->
+        <div class="guide-card" data-index="4">
+          <div class="guide-card-img-wrap">
+            <img src="{{ url_for('static', filename='img/examples/example_1.jpg') }}" alt="Keseruan saweran dan tim jamuan" loading="lazy">
+            <span class="guide-badge">Momen 5</span>
+          </div>
+          <div class="guide-card-content">
+            <h4>🎉 Keseruan Saweran &amp; Balik Layar</h4>
+            <p>Momen seru lempar saweran, tawa riang keluarga, hingga keceriaan di sudut hidangan pesta.</p>
+          </div>
+        </div>
+
+        <!-- 6. Mirror selfie & OOTD -->
+        <div class="guide-card" data-index="5">
+          <div class="guide-card-img-wrap">
+            <img src="{{ url_for('static', filename='img/examples/example_7.jpg') }}" alt="Mirror selfie OOTD bridesmaid di cermin dekorasi" loading="lazy">
+            <span class="guide-badge">Momen 6</span>
+          </div>
+          <div class="guide-card-content">
+            <h4>🪞 Mirror Selfie &amp; OOTD Terbaik</h4>
+            <p>Potret outfit kondangan terbaik Anda bersama bestie di cermin dekorasi venue yang estetik.</p>
+          </div>
+        </div>
+
+        <!-- 7. Suasana akad nikah -->
+        <div class="guide-card" data-index="6">
+          <div class="guide-card-img-wrap">
+            <img src="{{ url_for('static', filename='img/examples/example_2.jpg') }}" alt="Suasana khidmat tamu akad nikah di taman outdoor" loading="lazy">
+            <span class="guide-badge">Momen 7</span>
+          </div>
+          <div class="guide-card-content">
+            <h4>🕊️ Khidmat Suasana Akad &amp; Tamu</h4>
+            <p>Momen sakral saat janji suci diucapkan dan kehadiran para tamu terkasih yang mendoakan.</p>
+          </div>
+        </div>
+
+        <!-- 8. Pelukan haru & ragam candid -->
+        <div class="guide-card" data-index="7">
+          <div class="guide-card-img-wrap">
+            <img src="{{ url_for('static', filename='img/examples/example_3.jpg') }}" alt="Ragam momen spontan dan pelukan hangat" loading="lazy">
+            <span class="guide-badge">Momen 8</span>
+          </div>
+          <div class="guide-card-content">
+            <h4>💖 Pelukan Haru &amp; Ragam Momen Spontan</h4>
+            <p>Pelukan hangat sahabat, tawa lepas alami, dan segala keajaiban momen kecil hari ini.</p>
+          </div>
+        </div>
+
       </div>
 
-      <!-- Counter + flash toggle row -->
-      <div class="counter-row">
-        <div class="counter-left">
-          <span class="counter-label">FOTOS</span>
-          <span id="frame-counter" class="counter-value">{{ remaining }} / {{ max_photos }}</span>
+      <!-- Carousel Navigation & Indicators -->
+      <div class="guide-carousel-controls">
+        <button type="button" id="guide-prev-btn" class="guide-nav-btn" aria-label="Momen sebelumnya" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="guide-dots-indicator" id="guide-dots">
+          <span class="guide-dot active" data-index="0" title="Momen 1"></span>
+          <span class="guide-dot" data-index="1" title="Momen 2"></span>
+          <span class="guide-dot" data-index="2" title="Momen 3"></span>
+          <span class="guide-dot" data-index="3" title="Momen 4"></span>
+          <span class="guide-dot" data-index="4" title="Momen 5"></span>
+          <span class="guide-dot" data-index="5" title="Momen 6"></span>
+          <span class="guide-dot" data-index="6" title="Momen 7"></span>
+          <span class="guide-dot" data-index="7" title="Momen 8"></span>
         </div>
-        <button id="flash-toggle" class="flash-toggle hidden" title="Flash" aria-label="Alternar flash">
-          <span id="flash-icon">⚡</span>
+        <button type="button" id="guide-next-btn" class="guide-nav-btn" aria-label="Momen berikutnya">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
         </button>
       </div>
 
-      <!-- Shutter + status -->
-      <div id="camera-controls" class="controls">
-        <input type="file" id="photo-input" accept="image/*" capture="environment" hidden>
-        <canvas id="capture-canvas" hidden></canvas>
-        <button id="shutter-btn" class="shutter-btn" aria-label="Tomar foto" disabled></button>
-        <p id="status-message" class="status-message" aria-live="polite"></p>
+      <div class="guide-carousel-footer">
+        <span id="guide-counter-pill" class="guide-counter-pill">Momen 1 dari 8</span>
+        <span class="guide-swipe-hint">👈 Geser ke kanan 👉</span>
+      </div>
+    </div>
+
+    <!-- Helpful tip card -->
+    <div class="guide-tip-box">
+      <span class="tip-icon">💡</span>
+      <div class="tip-text">
+        <strong>10 Jatah Foto Spesial</strong>
+        <span>Foto tidak bisa di-preview atau diulang seperti kamera analog sekali pakai. Nikmati sensasi nostalgia setiap jepretan!</span>
+      </div>
+    </div>
+
+    <!-- Actions to proceed to camera -->
+    <div class="guide-actions">
+      <button type="button" id="launch-camera-btn" class="primary-btn">
+        <span>Buka Kamera Sekarang</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      </button>
+      <button type="button" id="back-to-guest-btn" class="guide-back-link">
+        &larr; Kembali Ubah Nama &amp; Ucapan
+      </button>
+    </div>
+  </div>
+
+  <!-- SHOOTING SCREEN -->
+  <div id="shooting-screen" class="shooting-screen hidden">
+
+    <!-- Guest name chip & wishes recap -->
+    <div class="guest-bar">
+      <div class="guest-chip">
+        <span class="guest-chip-icon">🌸</span>
+        <span class="guest-chip-text">Kamera Tamu: <strong id="guest-name-display">{{ guest_name or 'Tamu Undangan' }}</strong></span>
+      </div>
+      <button type="button" id="edit-guest-btn" class="edit-guest-btn" title="Ubah Nama & Doa">Ubah</button>
+    </div>
+
+    <!-- Viewfinder -->
+    <div class="viewfinder" id="viewfinder">
+      <video id="live-video" class="live-video hidden" autoplay muted playsinline></video>
+
+      <!-- Loading state while camera negotiates -->
+      <div id="camera-loading" class="viewfinder-overlay">
+        <div class="loading-spinner"></div>
+        <p class="overlay-text">Menyiapkan kamera...</p>
       </div>
 
-    </div><!-- /shooting-screen -->
+      <!-- Developing overlay (hidden for snappy feel) -->
+      <div id="developing-overlay" class="viewfinder-overlay developing hidden">
+        <div class="developing-inner">
+          <div class="loading-spinner"></div>
+          <p class="overlay-text">Menyimpan foto...</p>
+        </div>
+      </div>
+
+      <!-- Fallback placeholder (no live camera) -->
+      <div id="viewfinder-placeholder" class="viewfinder-placeholder hidden">
+        <span class="placeholder-icon">📸</span>
+        <p>Tekan tombol shutter untuk memotret</p>
+      </div>
+
+      <!-- Reticle corners -->
+      <div class="viewfinder-frame">
+        <span class="corner tl"></span><span class="corner tr"></span>
+        <span class="corner bl"></span><span class="corner br"></span>
+      </div>
+
+      <!-- Flash overlay -->
+      <div id="flash" class="flash"></div>
+
+      <!-- Zoom Controls (Pills 1x / 2x) -->
+      <div id="zoom-controls" class="zoom-controls hidden">
+        <button type="button" class="zoom-pill active" id="zoom-1x-btn" data-zoom="1" aria-label="Zoom 1x">1x</button>
+        <button type="button" class="zoom-pill" id="zoom-2x-btn" data-zoom="2" aria-label="Zoom 2x">2x</button>
+      </div>
+
+      <!-- Toast for notifications -->
+      <div id="toast" class="toast hidden"></div>
+    </div>
+
+    <!-- Counter + action buttons row -->
+    <div class="counter-row">
+      <div class="counter-left">
+        <span class="counter-label">SISA FOTO</span>
+        <span id="frame-counter" class="counter-value">{{ remaining }} / {{ max_photos }}</span>
+      </div>
+      <div class="counter-actions">
+        <button id="flip-camera-btn" class="icon-btn flip-btn" title="Ganti Kamera Depan/Belakang" aria-label="Ganti kamera depan atau belakang">
+          <span id="flip-icon">🔄</span>
+        </button>
+        <button id="flash-toggle" class="icon-btn flash-toggle hidden" title="Flash" aria-label="Nyalakan/matikan flash">
+          <span id="flash-icon">⚡</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Shutter + status -->
+    <div id="camera-controls" class="controls">
+      <input type="file" id="photo-input" accept="image/*" capture="environment" hidden>
+      <canvas id="capture-canvas" hidden></canvas>
+      <button id="shutter-btn" class="shutter-btn" aria-label="Ambil foto" disabled></button>
+      <p id="status-message" class="status-message" aria-live="polite"></p>
+    </div>
+
+  </div><!-- /shooting-screen -->
 
   {% endif %}
 </div>
@@ -105,7 +384,11 @@
     maxPhotos: {{ max_photos }},
     cooldownSeconds: {{ cooldown_seconds }},
     secondsUntilReady: {{ seconds_until_ready }},
-    remaining: {{ remaining }}
+    remaining: {{ remaining }},
+    guestName: {{ (guest_name or '')|tojson }},
+    guestMessage: {{ (guest_message or '')|tojson }},
+    voiceFile: {{ (voice_file or '')|tojson }},
+    hasRegistered: {{ 'true' if has_registered else 'false' }}
   };
 </script>
 <script src="{{ url_for('static', filename='js/camera.js') }}"></script>

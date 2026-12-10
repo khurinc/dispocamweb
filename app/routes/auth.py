@@ -56,7 +56,7 @@ def login():
         if check_password_hash(current_app.config["ADMIN_PASSWORD_HASH"], password):
             session["is_admin"] = True
             return redirect(url_for("auth.gallery"))
-        error = "Incorrect password."
+        error = "Kata sandi salah. Silakan coba lagi."
 
     return render_template("gallery.html", view="login", error=error)
 
@@ -71,8 +71,22 @@ def logout():
 @admin_required
 def gallery():
     max_photos = current_app.config["MAX_PHOTOS_PER_CAMERA"]
+
+    # Otomatis bersihkan sesi anonim kosong (tamu yang cuma buka web tapi belum isi nama & 0 foto)
+    CameraSession.query.filter(
+        (CameraSession.guest_name.is_(None) | (CameraSession.guest_name == "")),
+        CameraSession.photo_count == 0,
+    ).delete(synchronize_session=False)
+    db.session.commit()
+
+    # Hanya tampilkan rol dari tamu yang sudah mengisi nama di buku tamu
     rolls = (
-        CameraSession.query.order_by(CameraSession.created_at.desc()).all()
+        CameraSession.query.filter(
+            CameraSession.guest_name.isnot(None),
+            CameraSession.guest_name != "",
+        )
+        .order_by(CameraSession.created_at.desc())
+        .all()
     )
     return render_template("gallery.html", view="list", rolls=rolls, max_photos=max_photos)
 
@@ -85,7 +99,7 @@ def download_all_rolls():
         buf,
         mimetype="application/zip",
         as_attachment=True,
-        download_name="all-rolls.zip",
+        download_name="foto-pernikahan-syifa-fatkhur.zip",
     )
 
 
