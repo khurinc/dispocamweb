@@ -60,8 +60,8 @@ document.addEventListener("DOMContentLoaded", () => {
     : 0;
   let retryWakeResolver = null;
 
-  const CAPTURE_MAX_DIM = 1920;
-  const CAPTURE_JPEG_QUALITY = 0.85;
+  const CAPTURE_MAX_DIM = 2560;
+  const CAPTURE_JPEG_QUALITY = 0.92;
   const SHOT_TAP_LOCK_MS = 450;
 
   function effectiveRemaining() {
@@ -521,7 +521,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Compress oversized fallback camera files before upload
   async function compressImageFile(file) {
-    if (file.type === "image/jpeg" && file.size <= 1.2 * 1024 * 1024) {
+    if (file.type === "image/jpeg" && file.size <= 2.5 * 1024 * 1024) {
       return { blob: file, filename: file.name || "capture.jpg" };
     }
     try {
