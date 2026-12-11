@@ -3,7 +3,8 @@ import os
 from flask import Flask, g, request
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
-from sqlalchemy import inspect, text
+from sqlalchemy import event, inspect, text
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import config_by_name
 from app.models import db, CameraSession
@@ -22,10 +23,21 @@ def create_app(config_name=None):
     os.makedirs(app.config["PHOTOS_DIR"], exist_ok=True)
     os.makedirs(app.config["VOICE_DIR"], exist_ok=True)
 
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
     db.init_app(app)
     limiter.init_app(app)
 
     with app.app_context():
+        if db.engine.dialect.name == "sqlite":
+            @event.listens_for(db.engine, "connect")
+            def _set_sqlite_pragma(dbapi_connection, _connection_record):
+                cursor = dbapi_connection.cursor()
+                cursor.execute("PRAGMA journal_mode=WAL")
+                cursor.execute("PRAGMA synchronous=NORMAL")
+                cursor.execute("PRAGMA busy_timeout=5000")
+                cursor.close()
+
         db.create_all()
         sync_schema_with_models()
 
@@ -101,13 +113,17 @@ def register_camera_identity_hooks(app):
         camera = db.session.get(CameraSession, camera_id) if camera_id else None
 
         if camera is None:
-            camera = CameraSession(created_ip=request.remote_addr)
+            camera = CameraSession(
+                created_ip=request.remote_addr,
+                last_ip=request.remote_addr,
+            )
             db.session.add(camera)
             db.session.commit()
             g.new_camera_id = camera.id
+        elif camera.last_ip != request.remote_addr:
+            camera.last_ip = request.remote_addr
+            db.session.commit()
 
-        camera.last_ip = request.remote_addr
-        db.session.commit()
         g.camera = camera
 
     @app.after_request

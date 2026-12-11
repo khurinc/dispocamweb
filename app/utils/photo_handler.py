@@ -105,7 +105,7 @@ def save_photo(file_storage, photos_dir, camera_id, shot_number, max_dimension, 
         image = image.convert("RGB")
     if max(image.size) > max_dimension:
         image.thumbnail((max_dimension, max_dimension), Image.LANCZOS)
-    image.save(destination, format="JPEG", quality=jpeg_quality, optimize=True)
+    image.save(destination, format="JPEG", quality=jpeg_quality)
 
     return filename
 

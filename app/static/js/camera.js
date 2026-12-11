@@ -47,6 +47,11 @@ document.addEventListener("DOMContentLoaded", () => {
   let wakeLock = null;
   let toastTimer = null;
   let cooldownTimer = null;
+  let uploadInFlight = false;
+  let cooldownActive = false;
+
+  const CAPTURE_MAX_DIM = 1920;
+  const CAPTURE_JPEG_QUALITY = 0.85;
 
   // ── Counter display ──────────────────────────────────────────────
   function updateCounter(remaining, max) {
@@ -288,8 +293,8 @@ document.addEventListener("DOMContentLoaded", () => {
       return false;
     }
     const attempts = [
-      { video: { facingMode: { exact: facingMode }, width: { ideal: 4096 }, height: { ideal: 4096 } }, audio: false },
-      { video: { facingMode: { ideal: facingMode }, width: { ideal: 4096 }, height: { ideal: 4096 } }, audio: false },
+      { video: { facingMode: { exact: facingMode }, width: { ideal: CAPTURE_MAX_DIM }, height: { ideal: CAPTURE_MAX_DIM } }, audio: false },
+      { video: { facingMode: { ideal: facingMode }, width: { ideal: CAPTURE_MAX_DIM }, height: { ideal: CAPTURE_MAX_DIM } }, audio: false },
       { video: { facingMode: facingMode }, audio: false },
       { video: true, audio: false },
     ];
@@ -323,15 +328,14 @@ document.addEventListener("DOMContentLoaded", () => {
     let w = settings.width || liveVideo.videoWidth || 1920;
     let h = settings.height || liveVideo.videoHeight || 1080;
 
-    // Preserve highest resolution available from camera sensor (up to 4096px Ultra-HD)
-    const maxDim = 4096;
-    if (w > maxDim || h > maxDim) {
+    // Cap resolution at Full HD (1920px) for fast encoding & upload over mobile networks
+    if (w > CAPTURE_MAX_DIM || h > CAPTURE_MAX_DIM) {
       if (w > h) {
-        h = Math.round((h * maxDim) / w);
-        w = maxDim;
+        h = Math.round((h * CAPTURE_MAX_DIM) / w);
+        w = CAPTURE_MAX_DIM;
       } else {
-        w = Math.round((w * maxDim) / h);
-        h = maxDim;
+        w = Math.round((w * CAPTURE_MAX_DIM) / h);
+        h = CAPTURE_MAX_DIM;
       }
     }
 
@@ -356,7 +360,71 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     ctx.restore();
-    return new Promise(res => canvas.toBlob(blob => res(blob), "image/jpeg", 0.92));
+    return new Promise(res => canvas.toBlob(blob => res(blob), "image/jpeg", CAPTURE_JPEG_QUALITY));
+  }
+
+  // Compress oversized fallback camera files before upload
+  async function compressImageFile(file) {
+    if (file.type === "image/jpeg" && file.size <= 1.2 * 1024 * 1024) {
+      return { blob: file, filename: file.name || "capture.jpg" };
+    }
+    try {
+      let source;
+      let width;
+      let height;
+      let cleanup = () => {};
+
+      if (typeof createImageBitmap === "function") {
+        const bitmap = await createImageBitmap(file);
+        source = bitmap;
+        width = bitmap.width;
+        height = bitmap.height;
+        cleanup = () => bitmap.close();
+      } else {
+        const url = URL.createObjectURL(file);
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = reject;
+          el.src = url;
+        });
+        source = img;
+        width = img.naturalWidth;
+        height = img.naturalHeight;
+        cleanup = () => URL.revokeObjectURL(url);
+      }
+
+      try {
+        let w = width;
+        let h = height;
+        if (w > CAPTURE_MAX_DIM || h > CAPTURE_MAX_DIM) {
+          if (w > h) {
+            h = Math.round((h * CAPTURE_MAX_DIM) / w);
+            w = CAPTURE_MAX_DIM;
+          } else {
+            w = Math.round((w * CAPTURE_MAX_DIM) / h);
+            h = CAPTURE_MAX_DIM;
+          }
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d", { alpha: false }) || canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(source, 0, 0, w, h);
+
+        const blob = await new Promise(res => canvas.toBlob(b => res(b), "image/jpeg", CAPTURE_JPEG_QUALITY));
+        if (blob) {
+          const baseName = (file.name || "capture").replace(/\.[^/.]+$/, "");
+          return { blob, filename: `${baseName}.jpg` };
+        }
+      } finally {
+        cleanup();
+      }
+    } catch (_) {
+      // Fall back to uploading original file if client-side decode fails
+    }
+    return { blob: file, filename: file.name || "capture.jpg" };
   }
 
   // ── Shot effects ──────────────────────────────────────────────────
@@ -378,13 +446,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ── Shutter press ─────────────────────────────────────────────────
   async function handleShutterPress() {
-    if (isBusy || shutterBtn.disabled) return;
+    if (isBusy || uploadInFlight || cooldownActive || shutterBtn.disabled) return;
     if (usingLiveCamera) {
       isBusy = true;
-      await fireShotEffects();
-      const blob = await captureFromLiveVideo();
-      await uploadPhoto(blob, "capture.jpg");
-      isBusy = false;
+      try {
+        await fireShotEffects();
+        const blob = await captureFromLiveVideo();
+        if (blob) {
+          uploadPhotoInBackground(blob, "capture.jpg");
+        } else {
+          showToast("Gagal mengambil gambar, coba lagi.", 2000);
+        }
+      } finally {
+        isBusy = false;
+      }
     } else {
       fileInput.click();
     }
@@ -393,11 +468,16 @@ document.addEventListener("DOMContentLoaded", () => {
   fileInput.addEventListener("change", async () => {
     if (!fileInput.files.length) return;
     isBusy = true;
-    await fireShotEffects();
-    const file = fileInput.files[0];
-    await uploadPhoto(file, file.name || "capture.jpg");
-    fileInput.value = "";
-    isBusy = false;
+    try {
+      await fireShotEffects();
+      const file = fileInput.files[0];
+      statusEl.textContent = "Menyiapkan foto...";
+      const { blob, filename } = await compressImageFile(file);
+      fileInput.value = "";
+      uploadPhotoInBackground(blob, filename);
+    } finally {
+      isBusy = false;
+    }
   });
 
   shutterBtn.addEventListener("click", handleShutterPress);
@@ -423,12 +503,35 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // ── Upload ────────────────────────────────────────────────────────
-  async function uploadPhoto(blob, filename) {
-    const shotStart = Date.now();
+  // ── Upload (runs concurrently with film-winding cooldown) ─────────
+  function syncShutterState() {
+    if (!uploadInFlight && !cooldownActive) {
+      shutterBtn.disabled = false;
+      shutterBtn.classList.remove("winding");
+      statusEl.textContent = "";
+    } else if (!cooldownActive && uploadInFlight) {
+      shutterBtn.disabled = true;
+      shutterBtn.classList.add("winding");
+      statusEl.textContent = "Menyimpan foto...";
+    }
+  }
+
+  function clearCooldownTimer() {
+    if (cooldownTimer) {
+      clearInterval(cooldownTimer);
+      cooldownTimer = null;
+    }
+    cooldownActive = false;
+  }
+
+  async function uploadPhotoInBackground(blob, filename) {
+    uploadInFlight = true;
     shutterBtn.disabled = true;
     shutterBtn.classList.add("winding");
-    statusEl.textContent = "Menyimpan foto...";
+
+    // Start the film-winding animation immediately so upload latency is hidden
+    startCooldown(config.cooldownSeconds);
+    syncShutterState();
 
     const fd = new FormData();
     fd.append("photo", blob, filename);
@@ -440,32 +543,36 @@ document.addEventListener("DOMContentLoaded", () => {
         data = await res.json();
       } catch (_) { }
 
+      uploadInFlight = false;
+
       if (res.ok && data.success) {
         updateCounter(data.remaining, data.max_photos);
         if (data.finished) {
+          clearCooldownTimer();
           showFinishedState();
-        } else {
-          if (data.remaining === 1) {
-            showToast("Sisa 1 foto terakhir! ✨", 2500);
-          } else {
-            showToast("Foto tersimpan! 🎞️", 1000);
-          }
-          const totalCooldown = (data.cooldown_seconds ?? config.cooldownSeconds) * 1000;
-          const elapsed = Date.now() - shotStart;
-          const remainingMs = Math.max(0, totalCooldown - elapsed);
-          startCooldown(remainingMs / 1000);
+          return;
         }
+        if (data.remaining === 1) {
+          showToast("Sisa 1 foto terakhir! ✨", 2500);
+        } else {
+          showToast("Foto tersimpan! 🎞️", 1000);
+        }
+        syncShutterState();
       } else if (res.status === 429 && typeof data.cooldown_remaining === "number") {
         startCooldown(data.cooldown_remaining);
       } else if (data.finished) {
+        clearCooldownTimer();
         showFinishedState();
       } else {
+        clearCooldownTimer();
         statusEl.textContent = data.error || (res.status === 413 ? "Ukuran foto terlalu besar." : "Gagal menyimpan foto. Silakan coba lagi.");
         shutterBtn.disabled = false;
         shutterBtn.classList.remove("winding");
       }
     } catch (err) {
       console.error("Upload error:", err);
+      uploadInFlight = false;
+      clearCooldownTimer();
       statusEl.textContent = "Koneksi terputus. Silakan tekan tombol jepret lagi.";
       shutterBtn.disabled = false;
       shutterBtn.classList.remove("winding");
@@ -474,15 +581,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ── Cooldown (winding film) ───────────────────────────────────────
   function startCooldown(seconds) {
-    if (cooldownTimer) clearInterval(cooldownTimer);
+    clearCooldownTimer();
     let remMs = Math.round(seconds * 1000);
     if (remMs <= 80) {
-      shutterBtn.disabled = false;
-      shutterBtn.classList.remove("winding");
-      statusEl.textContent = "";
+      cooldownActive = false;
+      syncShutterState();
       return;
     }
 
+    cooldownActive = true;
     shutterBtn.disabled = true;
     shutterBtn.classList.add("winding");
     statusEl.textContent = `Menggulung rol film... ${Math.ceil(remMs / 1000)}s`;
@@ -494,11 +601,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const elapsed = Date.now() - start;
       const left = duration - elapsed;
       if (left <= 0) {
-        clearInterval(cooldownTimer);
-        cooldownTimer = null;
-        shutterBtn.disabled = false;
-        shutterBtn.classList.remove("winding");
-        statusEl.textContent = "";
+        clearCooldownTimer();
+        syncShutterState();
       } else {
         statusEl.textContent = `Menggulung rol film... ${Math.ceil(left / 1000)}s`;
       }
