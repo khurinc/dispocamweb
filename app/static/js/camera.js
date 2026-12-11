@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const shutterBtn = document.getElementById("shutter-btn");
   const counterEl = document.getElementById("frame-counter");
   const statusEl = document.getElementById("status-message");
+  const toastEl = document.getElementById("toast");
   const flashEl = document.getElementById("flash");
   const flashToggle = document.getElementById("flash-toggle");
   const flashIcon = document.getElementById("flash-icon");
@@ -81,6 +82,14 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       if (!dbPromise) {
         dbPromise = new Promise((resolve, reject) => {
+          let settled = false;
+          const timeoutId = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              dbPromise = null;
+              reject(new Error("IndexedDB open timeout"));
+            }
+          }, 1500);
           const req = indexedDB.open(DB_NAME, 1);
           req.onupgradeneeded = () => {
             const db = req.result;
@@ -88,8 +97,29 @@ document.addEventListener("DOMContentLoaded", () => {
               db.createObjectStore(STORE_NAME, { keyPath: "id", autoIncrement: true });
             }
           };
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => reject(req.error || new Error("IndexedDB open failed"));
+          req.onsuccess = () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timeoutId);
+              resolve(req.result);
+            }
+          };
+          req.onerror = () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timeoutId);
+              dbPromise = null;
+              reject(req.error || new Error("IndexedDB open failed"));
+            }
+          };
+          req.onblocked = () => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timeoutId);
+              dbPromise = null;
+              reject(new Error("IndexedDB blocked"));
+            }
+          };
         });
       }
       return dbPromise;
@@ -350,6 +380,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ── Toast ─────────────────────────────────────────────────────────
   function showToast(msg, duration = 1800) {
+    if (!toastEl) return;
     if (toastTimer) clearTimeout(toastTimer);
     toastEl.textContent = msg;
     toastEl.classList.remove("hidden");
@@ -1097,6 +1128,9 @@ document.addEventListener("DOMContentLoaded", () => {
       placeholder.classList.remove("hidden");
     }
 
+    if (effectiveRemaining() > 0) {
+      shutterBtn.disabled = false;
+    }
     await requestWakeLock();
     pendingCount = await PhotoQueueStore.count();
     renderQueueUI();
