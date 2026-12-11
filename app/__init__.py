@@ -1,6 +1,6 @@
 import os
 
-from flask import Flask, g, request
+from flask import Flask, g, request, url_for
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from sqlalchemy import event, inspect, text
@@ -46,6 +46,16 @@ def create_app(config_name=None):
 
     app.register_blueprint(camera_bp)
     app.register_blueprint(auth_bp)
+
+    def static_v(filename):
+        filepath = os.path.join(app.static_folder, filename)
+        try:
+            mtime = int(os.path.getmtime(filepath))
+        except OSError:
+            mtime = 0
+        return url_for("static", filename=filename, v=mtime)
+
+    app.jinja_env.globals["static_v"] = static_v
 
     register_camera_identity_hooks(app)
 

@@ -26,6 +26,7 @@ from flask import (
     url_for,
 )
 from werkzeug.security import check_password_hash
+from werkzeug.utils import secure_filename
 
 from app import limiter
 from app.models import CameraSession, db
@@ -94,7 +95,12 @@ def gallery():
 @auth_bp.route("/gallery/download-all")
 @admin_required
 def download_all_rolls():
-    buf = photo_handler.build_all_rolls_zip(current_app.config["PHOTOS_DIR"])
+    rolls = CameraSession.query.all()
+    buf = photo_handler.build_all_rolls_zip(
+        current_app.config["PHOTOS_DIR"],
+        rolls=rolls,
+        voice_dir=current_app.config["VOICE_DIR"],
+    )
     return send_file(
         buf,
         mimetype="application/zip",
@@ -114,12 +120,15 @@ def view_roll(camera_id):
 @auth_bp.route("/gallery/<camera_id>/download")
 @admin_required
 def download_roll(camera_id):
+    camera = CameraSession.query.get_or_404(camera_id)
     buf = photo_handler.build_roll_zip(current_app.config["PHOTOS_DIR"], camera_id)
+    safe_name = secure_filename(camera.guest_name) if camera.guest_name else ""
+    download_name = f"roll-{safe_name}-{camera_id[:6]}.zip" if safe_name else f"roll-{camera_id[:8]}.zip"
     return send_file(
         buf,
         mimetype="application/zip",
         as_attachment=True,
-        download_name=f"roll-{camera_id[:8]}.zip",
+        download_name=download_name,
     )
 
 

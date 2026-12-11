@@ -433,6 +433,19 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("visibilitychange", async () => {
     if (document.visibilityState === "visible") {
       wakeUploadWorker();
+      if (
+        shootingScreen &&
+        !shootingScreen.classList.contains("hidden") &&
+        !mediaStream &&
+        effectiveRemaining() > 0
+      ) {
+        cameraLoading.classList.remove("hidden");
+        usingLiveCamera = await tryStartLiveCamera(currentFacingMode);
+        if (!usingLiveCamera) {
+          cameraLoading.classList.add("hidden");
+          placeholder.classList.remove("hidden");
+        }
+      }
       if (usingLiveCamera) {
         await requestWakeLock();
       }

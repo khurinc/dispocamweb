@@ -21,6 +21,7 @@ pixel data at all. Re-encoding only happens for the rare non-JPEG input
 import io
 import os
 import shutil
+import tempfile
 import zipfile
 
 import piexif
@@ -152,29 +153,54 @@ def delete_roll(photos_dir, camera_id):
 
 
 def build_roll_zip(photos_dir, camera_id):
-    """In-memory zip of one roll's photos, for the admin 'download roll' button."""
+    """Disk-backed zip of one roll's photos, for the admin 'download roll' button."""
     roll_dir = get_roll_dir(photos_dir, camera_id, create=False)
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as zf:
+    tmp = tempfile.NamedTemporaryFile(suffix=".zip")
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as zf:
         if os.path.isdir(roll_dir):
             for name in sorted(os.listdir(roll_dir)):
                 path = os.path.join(roll_dir, name)
                 if os.path.isfile(path):
                     zf.write(path, arcname=name)
-    buf.seek(0)
-    return buf
+    tmp.seek(0)
+    return tmp
 
 
-def build_all_rolls_zip(photos_dir):
-    """In-memory zip of every roll, namespaced by camera_id so filenames
-    don't collide. Used by the admin 'download everything' button."""
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as zf:
+def build_all_rolls_zip(photos_dir, rolls=None, voice_dir=None):
+    """
+    Disk-backed zip of every roll so large wedding archives never exhaust RAM.
+    When `rolls` (CameraSession list) is passed, folders are named after each
+    guest and include their wishes text and voice note if present.
+    """
+    tmp = tempfile.NamedTemporaryFile(suffix=".zip")
+    roll_map = {r.id: r for r in rolls} if rolls else {}
+
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as zf:
         for camera_id in list_rolls(photos_dir):
             roll_dir = get_roll_dir(photos_dir, camera_id, create=False)
+            session_obj = roll_map.get(camera_id)
+            if session_obj and session_obj.guest_name:
+                safe_name = secure_filename(session_obj.guest_name) or "Tamu"
+                folder_name = f"{safe_name}_{camera_id[:6]}"
+            else:
+                folder_name = camera_id
+
             for name in sorted(os.listdir(roll_dir)):
                 path = os.path.join(roll_dir, name)
                 if os.path.isfile(path):
-                    zf.write(path, arcname=f"{camera_id}/{name}")
-    buf.seek(0)
-    return buf
+                    zf.write(path, arcname=f"{folder_name}/{name}")
+
+            if session_obj and (session_obj.guest_name or session_obj.guest_message):
+                note_lines = [
+                    f"Nama: {session_obj.guest_name or '-'}",
+                    f"Ucapan: {session_obj.guest_message or '-'}",
+                ]
+                zf.writestr(f"{folder_name}/ucapan.txt", "\n".join(note_lines).encode("utf-8"))
+
+            if session_obj and session_obj.voice_file and voice_dir:
+                voice_path = os.path.join(voice_dir, secure_filename(session_obj.voice_file))
+                if os.path.isfile(voice_path):
+                    zf.write(voice_path, arcname=f"{folder_name}/{session_obj.voice_file}")
+
+    tmp.seek(0)
+    return tmp

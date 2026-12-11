@@ -276,7 +276,7 @@
     <div class="guide-tip-box">
       <span class="tip-icon">💡</span>
       <div class="tip-text">
-        <strong>10 Jatah Foto Spesial</strong>
+        <strong>{{ max_photos }} Jatah Foto Spesial</strong>
         <span>Foto tidak bisa di-preview atau diulang seperti kamera analog sekali pakai. Nikmati sensasi nostalgia setiap jepretan!</span>
       </div>
     </div>
@@ -391,5 +391,5 @@
     hasRegistered: {{ 'true' if has_registered else 'false' }}
   };
 </script>
-<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+<script src="{{ static_v('js/camera.js') }}"></script>
 {% endblock %}

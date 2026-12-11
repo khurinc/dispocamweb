@@ -6,6 +6,7 @@ the person holding it review what they've shot, so neither does this.
 
 import os
 from flask import Blueprint, current_app, g, jsonify, make_response, redirect, render_template, request, send_from_directory, url_for
+from flask_limiter.util import get_remote_address
 from sqlalchemy import func
 
 from app import limiter
@@ -140,8 +141,15 @@ def register_guest():
     return response
 
 
+def _capture_rate_key():
+    camera = getattr(g, "camera", None)
+    if camera and getattr(camera, "id", None):
+        return f"cam:{camera.id}"
+    return get_remote_address()
+
+
 @camera_bp.route("/capture", methods=["POST"])
-@limiter.limit("30 per minute")
+@limiter.limit("60 per minute", key_func=_capture_rate_key)
 def capture():
     camera = g.camera
     max_photos = current_app.config["MAX_PHOTOS_PER_CAMERA"]
