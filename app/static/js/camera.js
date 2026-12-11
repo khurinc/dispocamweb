@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const placeholder = document.getElementById("viewfinder-placeholder");
   const cameraLoading = document.getElementById("camera-loading");
   const developingOverlay = document.getElementById("developing-overlay");
+  const developingText = developingOverlay ? developingOverlay.querySelector(".overlay-text") : null;
   const fileInput = document.getElementById("photo-input");
   const canvas = document.getElementById("capture-canvas");
   const shutterBtn = document.getElementById("shutter-btn");
@@ -46,12 +47,133 @@ document.addEventListener("DOMContentLoaded", () => {
   let maxZoom = 3.5;
   let wakeLock = null;
   let toastTimer = null;
-  let cooldownTimer = null;
-  let uploadInFlight = false;
-  let cooldownActive = false;
+  let tapLockTimer = null;
+  let tapLocked = false;
+  let serverRemaining = Number(config.remaining ?? config.maxPhotos ?? 24);
+  let serverFinished = Boolean(serverRemaining <= 0);
+  let pendingCount = 0;
+  let isProcessingQueue = false;
+  let queueHasNetworkError = false;
+  let nextAllowedUploadAt = config.secondsUntilReady > 0
+    ? Date.now() + Math.round(config.secondsUntilReady * 1000)
+    : 0;
+  let retryWakeResolver = null;
 
   const CAPTURE_MAX_DIM = 1920;
   const CAPTURE_JPEG_QUALITY = 0.85;
+  const SHOT_TAP_LOCK_MS = 450;
+
+  function effectiveRemaining() {
+    return Math.max(0, serverRemaining - pendingCount);
+  }
+
+  // ── Persistent IndexedDB Queue (with memory fallback) ────────────
+  const PhotoQueueStore = (() => {
+    const DB_NAME = "dispocam_upload_queue_v1";
+    const STORE_NAME = "pending_shots";
+    let dbPromise = null;
+    let memIdSeq = 0;
+    const memQueue = [];
+
+    function openDB() {
+      if (typeof indexedDB === "undefined") {
+        return Promise.reject(new Error("IndexedDB unavailable"));
+      }
+      if (!dbPromise) {
+        dbPromise = new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: "id", autoIncrement: true });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error || new Error("IndexedDB open failed"));
+        });
+      }
+      return dbPromise;
+    }
+
+    async function enqueue(blob, filename) {
+      try {
+        const bytes = await blob.arrayBuffer();
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).add({
+            bytes,
+            type: blob.type || "image/jpeg",
+            filename: filename || "capture.jpg",
+            createdAt: Date.now()
+          });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (_) {
+        memQueue.push({
+          id: ++memIdSeq,
+          blob,
+          filename: filename || "capture.jpg",
+          createdAt: Date.now(),
+          _mem: true
+        });
+      }
+    }
+
+    async function listAll() {
+      let idbItems = [];
+      try {
+        const db = await openDB();
+        idbItems = await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (_) {
+        idbItems = [];
+      }
+      return idbItems.concat(memQueue).sort((a, b) => a.createdAt - b.createdAt);
+    }
+
+    async function remove(item) {
+      if (item._mem) {
+        const idx = memQueue.findIndex(x => x.id === item.id);
+        if (idx !== -1) memQueue.splice(idx, 1);
+        return;
+      }
+      try {
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).delete(item.id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (_) { }
+    }
+
+    async function clear() {
+      memQueue.length = 0;
+      try {
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (_) { }
+    }
+
+    async function count() {
+      const items = await listAll();
+      return items.length;
+    }
+
+    return { enqueue, listAll, remove, clear, count };
+  })();
 
   // ── Counter display ──────────────────────────────────────────────
   function updateCounter(remaining, max) {
@@ -278,8 +400,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.addEventListener("visibilitychange", async () => {
-    if (document.visibilityState === "visible" && usingLiveCamera) {
-      await requestWakeLock();
+    if (document.visibilityState === "visible") {
+      wakeUploadWorker();
+      if (usingLiveCamera) {
+        await requestWakeLock();
+      }
     }
     if (document.visibilityState === "hidden") {
       stopLiveCamera();
@@ -446,14 +571,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ── Shutter press ─────────────────────────────────────────────────
   async function handleShutterPress() {
-    if (isBusy || uploadInFlight || cooldownActive || shutterBtn.disabled) return;
+    if (isBusy || tapLocked || shutterBtn.disabled || effectiveRemaining() <= 0) return;
     if (usingLiveCamera) {
       isBusy = true;
       try {
         await fireShotEffects();
         const blob = await captureFromLiveVideo();
         if (blob) {
-          uploadPhotoInBackground(blob, "capture.jpg");
+          await enqueueCapturedPhoto(blob, "capture.jpg");
         } else {
           showToast("Gagal mengambil gambar, coba lagi.", 2000);
         }
@@ -474,7 +599,7 @@ document.addEventListener("DOMContentLoaded", () => {
       statusEl.textContent = "Menyiapkan foto...";
       const { blob, filename } = await compressImageFile(file);
       fileInput.value = "";
-      uploadPhotoInBackground(blob, filename);
+      await enqueueCapturedPhoto(blob, filename);
     } finally {
       isBusy = false;
     }
@@ -503,111 +628,200 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // ── Upload (runs concurrently with film-winding cooldown) ─────────
-  function syncShutterState() {
-    if (!uploadInFlight && !cooldownActive) {
-      shutterBtn.disabled = false;
-      shutterBtn.classList.remove("winding");
-      statusEl.textContent = "";
-    } else if (!cooldownActive && uploadInFlight) {
+  // ── Background Upload Queue & UI Sync ─────────────────────────────
+  function sleepInterruptible(ms) {
+    if (ms <= 0) return Promise.resolve();
+    return new Promise(resolve => {
+      const timer = setTimeout(() => {
+        retryWakeResolver = null;
+        resolve();
+      }, ms);
+      retryWakeResolver = () => {
+        clearTimeout(timer);
+        retryWakeResolver = null;
+        resolve();
+      };
+    });
+  }
+
+  function wakeUploadWorker() {
+    if (retryWakeResolver) {
+      retryWakeResolver();
+    } else if (pendingCount > 0 && !isProcessingQueue) {
+      processUploadQueue();
+    }
+  }
+
+  function renderQueueUI() {
+    const rem = effectiveRemaining();
+    updateCounter(rem, config.maxPhotos);
+
+    if (rem <= 0 && pendingCount > 0) {
       shutterBtn.disabled = true;
       shutterBtn.classList.add("winding");
-      statusEl.textContent = "Menyimpan foto...";
-    }
-  }
-
-  function clearCooldownTimer() {
-    if (cooldownTimer) {
-      clearInterval(cooldownTimer);
-      cooldownTimer = null;
-    }
-    cooldownActive = false;
-  }
-
-  async function uploadPhotoInBackground(blob, filename) {
-    uploadInFlight = true;
-    shutterBtn.disabled = true;
-    shutterBtn.classList.add("winding");
-
-    // Start the film-winding animation immediately so upload latency is hidden
-    startCooldown(config.cooldownSeconds);
-    syncShutterState();
-
-    const fd = new FormData();
-    fd.append("photo", blob, filename);
-
-    try {
-      const res = await fetch("/capture", { method: "POST", body: fd });
-      let data = {};
-      try {
-        data = await res.json();
-      } catch (_) { }
-
-      uploadInFlight = false;
-
-      if (res.ok && data.success) {
-        updateCounter(data.remaining, data.max_photos);
-        if (data.finished) {
-          clearCooldownTimer();
-          showFinishedState();
-          return;
-        }
-        if (data.remaining === 1) {
-          showToast("Sisa 1 foto terakhir! ✨", 2500);
-        } else {
-          showToast("Foto tersimpan! 🎞️", 1000);
-        }
-        syncShutterState();
-      } else if (res.status === 429 && typeof data.cooldown_remaining === "number") {
-        startCooldown(data.cooldown_remaining);
-      } else if (data.finished) {
-        clearCooldownTimer();
-        showFinishedState();
-      } else {
-        clearCooldownTimer();
-        statusEl.textContent = data.error || (res.status === 413 ? "Ukuran foto terlalu besar." : "Gagal menyimpan foto. Silakan coba lagi.");
-        shutterBtn.disabled = false;
-        shutterBtn.classList.remove("winding");
+      if (developingOverlay) {
+        developingOverlay.classList.remove("hidden");
       }
-    } catch (err) {
-      console.error("Upload error:", err);
-      uploadInFlight = false;
-      clearCooldownTimer();
-      statusEl.textContent = "Koneksi terputus. Silakan tekan tombol jepret lagi.";
-      shutterBtn.disabled = false;
-      shutterBtn.classList.remove("winding");
-    }
-  }
-
-  // ── Cooldown (winding film) ───────────────────────────────────────
-  function startCooldown(seconds) {
-    clearCooldownTimer();
-    let remMs = Math.round(seconds * 1000);
-    if (remMs <= 80) {
-      cooldownActive = false;
-      syncShutterState();
+      if (developingText) {
+        developingText.textContent = queueHasNetworkError
+          ? `Menunggu koneksi... (${pendingCount} foto lagi)`
+          : `Menyimpan ${pendingCount} foto terakhir...`;
+      }
+      statusEl.textContent = `Menyimpan ${pendingCount} foto...`;
       return;
     }
 
-    cooldownActive = true;
-    shutterBtn.disabled = true;
-    shutterBtn.classList.add("winding");
-    statusEl.textContent = `Menggulung rol film... ${Math.ceil(remMs / 1000)}s`;
+    if (developingOverlay) {
+      developingOverlay.classList.add("hidden");
+    }
 
-    const start = Date.now();
-    const duration = remMs;
+    shutterBtn.disabled = tapLocked || rem <= 0;
+    shutterBtn.classList.toggle("winding", tapLocked);
 
-    cooldownTimer = setInterval(() => {
-      const elapsed = Date.now() - start;
-      const left = duration - elapsed;
-      if (left <= 0) {
-        clearCooldownTimer();
-        syncShutterState();
-      } else {
-        statusEl.textContent = `Menggulung rol film... ${Math.ceil(left / 1000)}s`;
-      }
-    }, 100);
+    if (pendingCount > 0) {
+      statusEl.textContent = queueHasNetworkError
+        ? `Menunggu koneksi (${pendingCount} foto tersimpan di HP)...`
+        : `Menyimpan ${pendingCount} foto di latar...`;
+    } else {
+      statusEl.textContent = "";
+    }
   }
+
+  function triggerShortTapLock() {
+    if (tapLockTimer) clearTimeout(tapLockTimer);
+    tapLocked = true;
+    renderQueueUI();
+    tapLockTimer = setTimeout(() => {
+      tapLocked = false;
+      tapLockTimer = null;
+      renderQueueUI();
+    }, SHOT_TAP_LOCK_MS);
+  }
+
+  async function enqueueCapturedPhoto(blob, filename) {
+    await PhotoQueueStore.enqueue(blob, filename);
+    pendingCount = await PhotoQueueStore.count();
+    queueHasNetworkError = false;
+
+    const rem = effectiveRemaining();
+    if (rem <= 0) {
+      showToast("Rol penuh! Menyimpan foto... 🎞️", 2000);
+    } else if (rem === 1) {
+      showToast("Jepret! Sisa 1 foto terakhir ✨", 1800);
+    } else {
+      showToast("Jepret! 📸", 800);
+    }
+
+    triggerShortTapLock();
+    processUploadQueue();
+  }
+
+  async function processUploadQueue() {
+    if (isProcessingQueue) return;
+    isProcessingQueue = true;
+    let retryAttempt = 0;
+
+    try {
+      while (true) {
+        const items = await PhotoQueueStore.listAll();
+        pendingCount = items.length;
+        renderQueueUI();
+
+        if (items.length === 0) {
+          if (serverFinished || serverRemaining <= 0) {
+            showFinishedState();
+          }
+          break;
+        }
+
+        const waitMs = nextAllowedUploadAt - Date.now();
+        if (waitMs > 0) {
+          await sleepInterruptible(waitMs);
+          continue;
+        }
+
+        const item = items[0];
+        const blob = item.blob || new Blob([item.bytes], { type: item.type || "image/jpeg" });
+        const fd = new FormData();
+        fd.append("photo", blob, item.filename || "capture.jpg");
+
+        try {
+          const res = await fetch("/capture", { method: "POST", body: fd });
+          let data = {};
+          try {
+            data = await res.json();
+          } catch (_) { }
+
+          if (res.ok && data.success) {
+            await PhotoQueueStore.remove(item);
+            serverRemaining = data.remaining;
+            config.remaining = data.remaining;
+            serverFinished = Boolean(data.finished);
+            queueHasNetworkError = false;
+            retryAttempt = 0;
+
+            const cdSec = data.cooldown_seconds ?? config.cooldownSeconds ?? 0;
+            nextAllowedUploadAt = Date.now() + Math.max(0, Math.round(cdSec * 1000));
+
+            pendingCount = await PhotoQueueStore.count();
+            renderQueueUI();
+
+            if (pendingCount === 0 && !serverFinished) {
+              showToast("Semua foto tersimpan! 🎞️", 1200);
+            }
+          } else if (res.status === 429) {
+            queueHasNetworkError = false;
+            const waitSec = typeof data.cooldown_remaining === "number"
+              ? data.cooldown_remaining
+              : (config.cooldownSeconds || 2);
+            nextAllowedUploadAt = Date.now() + Math.ceil((waitSec + 0.15) * 1000);
+          } else if (res.status === 409 || data.finished) {
+            await PhotoQueueStore.clear();
+            serverRemaining = 0;
+            config.remaining = 0;
+            serverFinished = true;
+            pendingCount = 0;
+            queueHasNetworkError = false;
+            renderQueueUI();
+            showFinishedState();
+            break;
+          } else if (res.status === 400 || res.status === 413) {
+            // Unrecoverable bad/oversized payload; drop it so queue doesn't stall
+            await PhotoQueueStore.remove(item);
+            retryAttempt = 0;
+            pendingCount = await PhotoQueueStore.count();
+            renderQueueUI();
+          } else {
+            throw new Error(`HTTP ${res.status}`);
+          }
+        } catch (err) {
+          console.warn("Background upload retry scheduled:", err);
+          queueHasNetworkError = true;
+          pendingCount = await PhotoQueueStore.count();
+          renderQueueUI();
+          const backoffMs = Math.min(10000, 1500 * Math.pow(2, retryAttempt));
+          retryAttempt = Math.min(retryAttempt + 1, 4);
+          nextAllowedUploadAt = Date.now() + backoffMs;
+          await sleepInterruptible(backoffMs);
+        }
+      }
+    } finally {
+      isProcessingQueue = false;
+      if (pendingCount > 0) {
+        setTimeout(() => {
+          if (!isProcessingQueue) processUploadQueue();
+        }, 250);
+      }
+    }
+  }
+
+  window.addEventListener("online", wakeUploadWorker);
+  window.addEventListener("beforeunload", (e) => {
+    if (pendingCount > 0) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
 
   function escapeHtml(str) {
     if (!str) return "";
@@ -623,6 +837,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // ── Finished state ────────────────────────────────────────────────
   function showFinishedState(guestName, voiceFile) {
     stopLiveCamera();
+    if (introScreen) introScreen.classList.add("hidden");
+    if (guideScreen) guideScreen.classList.add("hidden");
+    if (shootingScreen) shootingScreen.classList.remove("hidden");
     const name = guestName || config.guestName || "";
     const nameHtml = name ? `, <strong>${escapeHtml(name)}</strong>` : "";
     const audioPath = voiceFile || config.voiceFile;
@@ -811,7 +1028,10 @@ document.addEventListener("DOMContentLoaded", () => {
           config.voiceFile = data.voice_file || config.voiceFile;
           config.remaining = data.remaining;
           config.maxPhotos = data.max_photos;
-          updateCounter(data.remaining, data.max_photos);
+          serverRemaining = data.remaining;
+          serverFinished = Boolean(data.finished);
+          pendingCount = await PhotoQueueStore.count();
+          updateCounter(effectiveRemaining(), data.max_photos);
 
           if (guestNameDisplay) {
             guestNameDisplay.textContent = data.guest_name;
@@ -878,12 +1098,21 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     await requestWakeLock();
-    shutterBtn.disabled = false;
-
-    if (config.secondsUntilReady > 0) {
-      startCooldown(config.secondsUntilReady);
+    pendingCount = await PhotoQueueStore.count();
+    renderQueueUI();
+    if (pendingCount > 0) {
+      processUploadQueue();
     }
   }
+
+  // Resume any leftover queued uploads from an earlier session on load
+  (async () => {
+    pendingCount = await PhotoQueueStore.count();
+    if (pendingCount > 0) {
+      renderQueueUI();
+      processUploadQueue();
+    }
+  })();
 
   // ── Guide Moments Horizontal Carousel ────────────────────────────
   const guideGallery = document.getElementById("guide-gallery");
