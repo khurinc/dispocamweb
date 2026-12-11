@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}The Wedding of Syifa & Fatkhur · Kamera Tamu{% endblock %}
+{% block title %}The Wedding of Syifa ❤️ Fatkhur · Kamera Tamu{% endblock %}
 
 {% block content %}
 <div class="camera-body">
   <div class="camera-top">
     <div class="brand-group">
       <span class="brand-sub">🌿 THE WEDDING OF 🌿</span>
-      <span class="brand">Syifa &amp; Fatkhur</span>
+      <span class="brand">Syifa ❤️ Fatkhur</span>
     </div>
     <a id="admin-link-btn" class="admin-link {% if not has_registered %}hidden{% endif %}" href="{{ url_for('auth.login') }}" title="Galeri Pengantin" aria-label="Galeri Pengantin">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -17,12 +17,12 @@
   <div class="intro-screen finished-screen">
     <div class="wedding-crest">
       <span class="crest-icon">🌸</span>
-      <span class="crest-subtitle">SYIFA &amp; FATKHUR</span>
+      <span class="crest-subtitle">SYIFA ❤️ FATKHUR</span>
     </div>
     <h1 class="intro-title">Rol Foto Telah Lengkap</h1>
     <p class="intro-lead">
       Terima kasih banyak{% if guest_name %}, <strong>{{ guest_name }}</strong>{% endif %}!
-      Seluruh momen berharga dan doa restu yang Anda abadikan telah tersimpan rapi dan menjadi kenangan terindah bagi Syifa &amp; Fatkhur.
+      Seluruh momen berharga dan doa restu yang Anda abadikan telah tersimpan rapi dan menjadi kenangan terindah bagi Syifa ❤️ Fatkhur.
     </p>
     {% if guest_message %}
     <div class="guest-message-quote">
@@ -37,7 +37,7 @@
       <audio controls src="{{ url_for('camera.serve_voice', filename=voice_file) }}" playsinline></audio>
     </div>
     {% endif %}
-    <div class="finished-badge">🌸 Kenangan Indah Bersama Syifa &amp; Fatkhur 🌸</div>
+    <div class="finished-badge">🌸 Kenangan Indah Bersama Syifa ❤️ Fatkhur 🌸</div>
   </div>
 
   {% else %}
@@ -47,7 +47,7 @@
       <span class="crest-icon">🌸</span>
       <span class="crest-subtitle">THE WEDDING OF</span>
     </div>
-    <h1 class="intro-title">Syifa &amp; Fatkhur</h1>
+    <h1 class="intro-title">Syifa ❤️ Fatkhur</h1>
     <p class="intro-lead">Selamat datang di hari bahagia kami! Abadikan senyuman, tawa, dan kehangatan momen hari ini melalui lensa kamera Anda.</p>
 
     <!-- Guestbook Form: Name & Wishes -->
@@ -70,7 +70,7 @@
       <div class="form-group">
         <label for="guest-message-input">Doa &amp; Ucapan Tertulis <span class="optional">(Opsional)</span></label>
         <textarea id="guest-message-input" name="message" rows="2"
-                  placeholder="Tuliskan ucapan &amp; doa restu untuk Syifa &amp; Fatkhur...">{{ guest_message }}</textarea>
+                  placeholder="Tuliskan ucapan &amp; doa restu untuk Syifa ❤️ Fatkhur...">{{ guest_message }}</textarea>
       </div>
 
       <!-- Voice wishes recording option -->
@@ -141,7 +141,7 @@
     </div>
     <h1 class="intro-title">Abadikan Berbagai Momen Hari Ini</h1>
     <p class="intro-lead">
-      Hai <strong id="guide-guest-name">{{ guest_name or 'Tamu Undangan' }}</strong>! Anda bebas mengabadikan momen apa saja yang ada di sekitar Anda. Setiap sudut pandang Anda sangat berharga bagi Syifa &amp; Fatkhur.
+      Hai <strong id="guide-guest-name">{{ guest_name or 'Tamu Undangan' }}</strong>! Anda bebas mengabadikan momen apa saja yang ada di sekitar Anda. Setiap sudut pandang Anda sangat berharga bagi Syifa ❤️ Fatkhur.
     </p>
 
     <!-- Carousel Container (Horizontal Swipe) -->
@@ -156,7 +156,7 @@
           </div>
           <div class="guide-card-content">
             <h4>🤳 Selfie Ceria Bareng Pengantin</h4>
-            <p>Ajak Syifa &amp; Fatkhur berpose santai, tersenyum ceria, dan wefie seru bersama di pelaminan!</p>
+            <p>Ajak Syifa ❤️ Fatkhur berpose santai, tersenyum ceria, dan wefie seru bersama di pelaminan!</p>
           </div>
         </div>
 

@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Galeri Kenangan Syifa &amp; Fatkhur{% endblock %}
+{% block title %}Galeri Kenangan Syifa ❤️ Fatkhur{% endblock %}
 
 {% block content %}
 <div class="admin-panel">
 
   {% if view == "login" %}
-    <div class="admin-brand">🌿 The Wedding of Syifa &amp; Fatkhur</div>
+    <div class="admin-brand">🌿 The Wedding of Syifa ❤️ Fatkhur</div>
     <h1>Buka &amp; Cuci Foto Tamu</h1>
     <form method="post" action="{{ url_for('auth.login') }}" class="login-form">
       <label for="password">Kata Sandi Admin</label>
@@ -17,7 +17,7 @@
 
   {% elif view == "list" %}
     <div class="admin-header">
-      <h1>Rol Foto Tamu · Syifa &amp; Fatkhur</h1>
+      <h1>Rol Foto Tamu · Syifa ❤️ Fatkhur</h1>
       <a class="logout-link" href="{{ url_for('auth.logout') }}">Keluar</a>
     </div>
     {% if not rolls %}

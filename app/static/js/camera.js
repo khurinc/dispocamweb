@@ -898,12 +898,12 @@ document.addEventListener("DOMContentLoaded", () => {
       '<div class="intro-screen finished-screen">' +
       '<div class="wedding-crest">' +
       '<span class="crest-icon">🌸</span>' +
-      '<span class="crest-subtitle">SYIFA &amp; FATKHUR</span>' +
+      '<span class="crest-subtitle">SYIFA ❤️ FATKHUR</span>' +
       '</div>' +
       '<h1 class="intro-title">Rol Foto Telah Lengkap</h1>' +
-      `<p class="intro-lead">Terima kasih banyak${nameHtml}! Seluruh momen berharga dan doa restu Anda telah tersimpan rapi dan menjadi kenangan terindah bagi Syifa &amp; Fatkhur.</p>` +
+      `<p class="intro-lead">Terima kasih banyak${nameHtml}! Seluruh momen berharga dan doa restu Anda telah tersimpan rapi dan menjadi kenangan terindah bagi Syifa ❤️ Fatkhur.</p>` +
       voiceHtml +
-      '<div class="finished-badge">🌸 Kenangan Indah Bersama Syifa &amp; Fatkhur 🌸</div>' +
+      '<div class="finished-badge">🌸 Kenangan Indah Bersama Syifa ❤️ Fatkhur 🌸</div>' +
       '</div>';
   }
 
