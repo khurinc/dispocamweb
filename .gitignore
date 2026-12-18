@@ -12,7 +12,7 @@ venv/
 .venv/
 
 # Local database & uploaded media
-data/*.db
+data/*.db*
 data/*.sqlite*
 data/photos/*
 !data/photos/.gitkeep
