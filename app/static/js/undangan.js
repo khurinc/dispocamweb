@@ -108,7 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const ctx = confettiCanvas.getContext("2d");
     confettiCanvas.width = window.innerWidth;
     confettiCanvas.height = window.innerHeight;
-    const colors = ["#9bc4ae", "#f7afc5", "#294738", "#c5ded0", "#ffffff"];
+    const colors = ["#718C79", "#f7afc5", "#526F5C", "#cddad1", "#ffffff"];
 
     for (let i = 0; i < count; i++) {
       const angle = (Math.random() * Math.PI) - Math.PI / 2;
