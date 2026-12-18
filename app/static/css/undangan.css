@@ -4,17 +4,17 @@
    ===================================================== */
 
 :root {
-  --wedblue-50: #f4f7f5;
-  --wedblue-100: #e6ede8;
-  --wedblue-200: #cddad1;
-  --wedblue-300: #a8bdaf;
-  --wedblue-400: #718C79;
-  --wedblue-500: #617d6a;
-  --wedblue-600: #526F5C;
-  --wedblue-700: #435c4b;
-  --wedblue-800: #364b3d;
-  --wedblue-900: #26362b;
-  --wedblue-950: #18231b;
+  --wedblue-50: #f2f7f5;
+  --wedblue-100: #e1ede8;
+  --wedblue-200: #c2dbd1;
+  --wedblue-300: #93bfb0;
+  --wedblue-400: #5e9784;
+  --wedblue-500: #35735f;
+  --wedblue-600: #1f5d4a;
+  --wedblue-700: #174B3B;
+  --wedblue-800: #133f31;
+  --wedblue-900: #0e3126;
+  --wedblue-950: #092119;
 
   --blossom-50: #fff4f8;
   --blossom-100: #fdeaf0;
@@ -27,29 +27,29 @@
   --font-serif: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 
-  --text-main: #18231b;
-  --text-body: rgba(24, 35, 27, 0.86);
-  --text-muted: #526F5C;
+  --text-main: #092119;
+  --text-body: rgba(9, 33, 25, 0.86);
+  --text-muted: #174B3B;
   --card-bg: #ffffff;
-  --card-border: rgba(113, 140, 121, 0.42);
-  --card-elev-border: rgba(82, 111, 92, 0.42);
-  --soft-box-bg: rgba(244, 247, 245, 0.9);
-  --soft-box-border: #cddad1;
+  --card-border: rgba(23, 75, 59, 0.28);
+  --card-elev-border: rgba(23, 75, 59, 0.36);
+  --soft-box-bg: rgba(242, 247, 245, 0.9);
+  --soft-box-border: #c2dbd1;
   --input-bg: #ffffff;
-  --input-border: #cddad1;
+  --input-border: #c2dbd1;
 }
 
 html.dark {
-  --text-main: #f4f7f5;
-  --text-body: rgba(205, 218, 209, 0.9);
-  --text-muted: #a8bdaf;
-  --card-bg: #121b15;
-  --card-border: rgba(113, 140, 121, 0.3);
-  --card-elev-border: rgba(113, 140, 121, 0.38);
-  --soft-box-bg: rgba(22, 34, 26, 0.92);
-  --soft-box-border: rgba(113, 140, 121, 0.34);
-  --input-bg: #0e1611;
-  --input-border: rgba(82, 111, 92, 0.65);
+  --text-main: #f2f7f5;
+  --text-body: rgba(194, 219, 209, 0.9);
+  --text-muted: #93bfb0;
+  --card-bg: #0b1c16;
+  --card-border: rgba(94, 151, 132, 0.28);
+  --card-elev-border: rgba(94, 151, 132, 0.36);
+  --soft-box-bg: rgba(15, 36, 28, 0.92);
+  --soft-box-border: rgba(94, 151, 132, 0.32);
+  --input-bg: #081510;
+  --input-border: rgba(31, 93, 74, 0.65);
 }
 
 *, *::before, *::after {
@@ -66,14 +66,14 @@ html {
 body {
   font-family: var(--font-sans);
   color: var(--text-main);
-  background-color: #edf2ee;
+  background-color: #eaf2ee;
   overflow-x: hidden;
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 html.dark body {
-  background-color: #0b110d;
-  color: #e6ede8;
+  background-color: #07120e;
+  color: #e1ede8;
 }
 
 .hidden { display: none !important; }
@@ -82,23 +82,23 @@ html.dark body {
 .bg-wedding-paper {
   min-height: 100vh;
   position: relative;
-  background-color: #edf2ee;
+  background-color: #eaf2ee;
   background-image:
-    radial-gradient(at 5% 10%, rgba(113, 140, 121, 0.32) 0%, transparent 45%),
-    radial-gradient(at 95% 8%, rgba(247, 175, 197, 0.28) 0%, transparent 40%),
-    radial-gradient(at 50% 95%, rgba(113, 140, 121, 0.24) 0%, transparent 40%),
-    radial-gradient(at 10% 85%, rgba(247, 175, 197, 0.18) 0%, transparent 35%),
-    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23526F5C' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    radial-gradient(at 5% 10%, rgba(23, 75, 59, 0.16) 0%, transparent 45%),
+    radial-gradient(at 95% 8%, rgba(247, 175, 197, 0.24) 0%, transparent 40%),
+    radial-gradient(at 50% 95%, rgba(94, 151, 132, 0.22) 0%, transparent 40%),
+    radial-gradient(at 10% 85%, rgba(247, 175, 197, 0.15) 0%, transparent 35%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23174B3B' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
 }
 
 html.dark .bg-wedding-paper {
-  background-color: #0b110d;
+  background-color: #07120e;
   background-image:
-    radial-gradient(at 5% 10%, rgba(82, 111, 92, 0.35) 0%, transparent 45%),
-    radial-gradient(at 95% 8%, rgba(200, 70, 110, 0.18) 0%, transparent 40%),
-    radial-gradient(at 50% 95%, rgba(82, 111, 92, 0.3) 0%, transparent 40%),
-    radial-gradient(at 10% 85%, rgba(200, 70, 110, 0.14) 0%, transparent 35%),
-    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23718C79' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    radial-gradient(at 5% 10%, rgba(23, 75, 59, 0.45) 0%, transparent 45%),
+    radial-gradient(at 95% 8%, rgba(200, 70, 110, 0.16) 0%, transparent 40%),
+    radial-gradient(at 50% 95%, rgba(23, 75, 59, 0.35) 0%, transparent 40%),
+    radial-gradient(at 10% 85%, rgba(200, 70, 110, 0.12) 0%, transparent 35%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%235e9784' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
 }
 
 /* ---- Cards & Rules ---- */
@@ -119,12 +119,12 @@ html.dark .invitation-card {
 }
 
 html.dark .invitation-card-elevated {
-  background: #141f18;
+  background: #0d211a;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 24px 50px -10px rgba(0, 0, 0, 0.7);
 }
 
 .section-rule {
-  background: linear-gradient(90deg, transparent, #718C79 20%, #f7afc5 50%, #718C79 80%, transparent);
+  background: linear-gradient(90deg, transparent, #5e9784 20%, #f7afc5 50%, #5e9784 80%, transparent);
   border-radius: 999px;
   height: 2.5px;
   width: 80px;
@@ -304,7 +304,7 @@ html.dark .section-title { color: #ffffff; }
 .theme-toggle-btn:active { transform: scale(0.95); }
 
 html.dark .theme-toggle-btn {
-  background: #17231b;
+  background: #0f241c;
   border-color: var(--wedblue-400);
   color: #fcd34d;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -588,7 +588,7 @@ html.dark .guest-footnote { color: rgba(155, 196, 174, 0.85); }
   padding: 15px 28px;
   border-radius: 16px;
   border: none;
-  background: linear-gradient(135deg, #526F5C, #364b3d 55%, #26362b);
+  background: linear-gradient(135deg, #1f5d4a, #174B3B 55%, #0e3126);
   color: #ffffff;
   font-family: var(--font-sans);
   font-size: 13.5px;
@@ -617,8 +617,8 @@ html.dark .guest-footnote { color: rgba(155, 196, 174, 0.85); }
 .btn-open-invitation:active { transform: scale(0.97); }
 
 html.dark .btn-open-invitation {
-  background: linear-gradient(135deg, #718C79, #526F5C, #364b3d);
-  border: 1px solid rgba(168, 189, 175, 0.35);
+  background: linear-gradient(135deg, #35735f, #1f5d4a, #174B3B);
+  border: 1px solid rgba(147, 191, 176, 0.35);
 }
 
 .btn-primary-pill {
@@ -984,8 +984,8 @@ html.dark .like-btn.liked {
 }
 
 .countdown-cell {
-  background: linear-gradient(145deg, #f4f7f5, #e6ede8);
-  border: 1.5px solid rgba(113, 140, 121, 0.45);
+  background: linear-gradient(145deg, #f2f7f5, #e1ede8);
+  border: 1.5px solid rgba(23, 75, 59, 0.25);
   border-radius: 16px;
   padding: 12px 4px;
   display: flex;
@@ -994,8 +994,8 @@ html.dark .like-btn.liked {
 }
 
 html.dark .countdown-cell {
-  background: linear-gradient(145deg, #18251d, #121b15);
-  border-color: rgba(113, 140, 121, 0.3);
+  background: linear-gradient(145deg, #122b22, #0b1c16);
+  border-color: rgba(94, 151, 132, 0.3);
 }
 
 .countdown-val {
@@ -1081,8 +1081,8 @@ html.dark .event-ribbon {
 .ngunduh-highlight {
   border-radius: 18px;
   padding: 20px;
-  background: linear-gradient(135deg, #f4f7f5, #ffffff, rgba(230, 237, 232, 0.85));
-  border: 2px solid rgba(113, 140, 121, 0.6);
+  background: linear-gradient(135deg, #f2f7f5, #ffffff, rgba(225, 237, 232, 0.85));
+  border: 2px solid rgba(23, 75, 59, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1090,8 +1090,8 @@ html.dark .event-ribbon {
 }
 
 html.dark .ngunduh-highlight {
-  background: linear-gradient(135deg, #18251d, #141f18, #0e1611);
-  border-color: rgba(113, 140, 121, 0.48);
+  background: linear-gradient(135deg, #122b22, #0d211a, #081510);
+  border-color: rgba(94, 151, 132, 0.48);
 }
 
 .date-badge-square {
@@ -1263,16 +1263,16 @@ html.dark .form-field label { color: var(--wedblue-200); }
 }
 
 .wish-bubble {
-  background: linear-gradient(135deg, #ffffff, #f4f7f5);
-  border: 1px solid rgba(113, 140, 121, 0.4);
+  background: linear-gradient(135deg, #ffffff, #f2f7f5);
+  border: 1px solid rgba(23, 75, 59, 0.25);
   border-radius: 16px;
   padding: 14px;
-  box-shadow: 0 1px 4px rgba(24, 35, 27, 0.05);
+  box-shadow: 0 1px 4px rgba(9, 33, 25, 0.05);
 }
 
 html.dark .wish-bubble {
-  background: linear-gradient(135deg, #16221a, #101913);
-  border-color: rgba(113, 140, 121, 0.28);
+  background: linear-gradient(135deg, #10261e, #0a1914);
+  border-color: rgba(94, 151, 132, 0.28);
 }
 
 .wish-head {
@@ -1321,7 +1321,7 @@ html.dark .wish-status-pill { background: rgba(41, 71, 56, 0.85); color: #dcfce7
   border-radius: 18px;
   padding: 22px;
   color: #ffffff;
-  background: linear-gradient(135deg, #526F5C, #364b3d 55%, #26362b);
+  background: linear-gradient(135deg, #1f5d4a, #174B3B 55%, #0e3126);
   border: 1px solid rgba(114, 166, 138, 0.45);
   text-align: left;
   position: relative;
@@ -1392,8 +1392,8 @@ html.dark .wish-status-pill { background: rgba(41, 71, 56, 0.85); color: #dcfce7
 }
 
 html.dark .wedding-footer {
-  background: #0b110d;
-  border-top-color: rgba(82, 111, 92, 0.4);
+  background: #07120e;
+  border-top-color: rgba(23, 75, 59, 0.45);
 }
 
 /* ---- Bottom Floating Navigation ---- */
@@ -1419,18 +1419,18 @@ html.dark .wedding-footer {
   gap: 2px;
   overflow-x: auto;
   scrollbar-width: none;
-  background: rgba(244, 247, 245, 0.94);
+  background: rgba(242, 247, 245, 0.94);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1.5px solid rgba(113, 140, 121, 0.55);
-  box-shadow: 0 -4px 20px rgba(24, 35, 27, 0.08), 0 8px 28px rgba(24, 35, 27, 0.14);
+  border: 1.5px solid rgba(23, 75, 59, 0.35);
+  box-shadow: 0 -4px 20px rgba(9, 33, 25, 0.08), 0 8px 28px rgba(9, 33, 25, 0.14);
 }
 
 .glass-nav-blue::-webkit-scrollbar { display: none; }
 
 html.dark .glass-nav-blue {
-  background: rgba(14, 22, 17, 0.94);
-  border-color: rgba(113, 140, 121, 0.3);
+  background: rgba(8, 21, 16, 0.94);
+  border-color: rgba(94, 151, 132, 0.3);
 }
 
 .nav-item {
@@ -1497,8 +1497,8 @@ html.dark .nav-item.celebrate { color: var(--blossom-300); }
 }
 
 html.dark .music-pill {
-  background: #17231b;
-  border-color: rgba(113, 140, 121, 0.55);
+  background: #0f241c;
+  border-color: rgba(94, 151, 132, 0.55);
   color: #ffffff;
 }
 
@@ -1535,7 +1535,7 @@ html.dark .music-ping-ring {
 }
 
 html.dark .music-btn {
-  background: #17231b;
+  background: #0f241c;
   border-color: var(--wedblue-400);
   color: #fcd34d;
 }
