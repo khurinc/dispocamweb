@@ -43,9 +43,11 @@ def create_app(config_name=None):
 
     from app.routes.camera import camera_bp
     from app.routes.auth import auth_bp
+    from app.routes.invitation import invitation_bp
 
     app.register_blueprint(camera_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(invitation_bp)
 
     def static_v(filename):
         filepath = os.path.join(app.static_folder, filename)
@@ -114,7 +116,11 @@ def register_camera_identity_hooks(app):
 
     @app.before_request
     def load_camera_session():
-        if request.path.startswith("/admin") or request.path.startswith("/static"):
+        if (
+            request.path.startswith("/admin")
+            or request.path.startswith("/static")
+            or request.path.startswith("/undangan")
+        ):
             g.camera = None
             return
 

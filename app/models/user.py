@@ -104,3 +104,37 @@ class Photo(db.Model):
 
     def __repr__(self):
         return f"<Photo {self.filename} camera={self.camera_id}>"
+
+
+class WeddingWish(db.Model):
+    """RSVP and wishes submitted from the digital invitation (/undangan)."""
+
+    __tablename__ = "wedding_wishes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    attendance = db.Column(db.String(20), nullable=False, default="hadir")
+    pax = db.Column(db.String(10), nullable=False, default="1")
+    session = db.Column(db.String(100), nullable=False, default="Resepsi, Kamis 31 Des 2026")
+    message = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "attendance": self.attendance,
+            "pax": self.pax,
+            "session": self.session,
+            "message": self.message,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
+
+
+class WeddingMeta(db.Model):
+    """Simple key-value metadata for /undangan (e.g., prayer/like counter)."""
+
+    __tablename__ = "wedding_meta"
+
+    key = db.Column(db.String(64), primary_key=True)
+    value = db.Column(db.String(255), nullable=False)

@@ -10,4 +10,4 @@ db = SQLAlchemy()
 
 # Import models so they register with SQLAlchemy's metadata as soon as
 # someone imports `app.models`.
-from app.models.user import CameraSession, Photo  # noqa: E402,F401
+from app.models.user import CameraSession, Photo, WeddingMeta, WeddingWish  # noqa: E402,F401
